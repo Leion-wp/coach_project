@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Youtube Coach Server</title>
+    <style>
+      :root {
+        color: #0b0f19;
+        font-family: "Inter", system-ui, sans-serif;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        padding: 16px;
+        background:
+          radial-gradient(circle at top right, #d8f3ff 0, transparent 40%),
+          linear-gradient(180deg, #f7fbff 0%, #edf3fb 100%);
+      }
+
+      main {
+        width: 100%;
+        max-width: 420px;
+        margin: 0 auto;
+        padding: 20px;
+        border-radius: 18px;
+        background: rgba(255, 255, 255, 0.92);
+        border: 1px solid rgba(11, 15, 25, 0.08);
+        box-shadow: 0 14px 32px rgba(11, 15, 25, 0.08);
+      }
+
+      .eyebrow {
+        margin: 0 0 8px;
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: #4f5d75;
+      }
+
+      h1 {
+        margin: 0 0 10px;
+        font-size: 24px;
+        line-height: 1.15;
+      }
+
+      p {
+        margin: 0;
+        line-height: 1.5;
+      }
+
+      .stack {
+        display: grid;
+        gap: 12px;
+      }
+
+      button {
+        border: 0;
+        border-radius: 999px;
+        padding: 10px 14px;
+        font: inherit;
+        font-weight: 600;
+        color: white;
+        background: #0f62fe;
+        cursor: pointer;
+      }
+
+      button[hidden] {
+        display: none;
+      }
+
+      button.secondary {
+        background: #0b0f19;
+      }
+
+      .meta {
+        padding: 12px;
+        border-radius: 14px;
+        background: #f5f8fc;
+        color: #4f5d75;
+        font-size: 13px;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="stack">
+      <p class="eyebrow">Youtube Coach Server starter</p>
+      <h1 id="headline">Waiting for tool output</h1>
+      <p id="message">Call the open_workspace tool to hydrate this widget.</p>
+      <button id="tool-button" type="button">Call open_workspace from the widget</button>
+      <button id="follow-up-button" class="secondary" type="button">
+        Ask the host to explain this app
+      </button>
+      <div class="meta" id="meta">
+        This widget uses the MCP Apps bridge by default.
+      </div>
+    </main>
+
+    <script type="module">
+      const headlineEl = document.querySelector("#headline");
+      const messageEl = document.querySelector("#message");
+      const metaEl = document.querySelector("#meta");
+      const toolButtonEl = document.querySelector("#tool-button");
+      const followUpButtonEl = document.querySelector("#follow-up-button");
+
+      let toolOutput = null;
+      let rpcId = 0;
+      const pendingRequests = new Map();
+
+      const render = () => {
+        const headline = toolOutput?.headline ?? "Youtube Coach Server";
+        const message =
+          toolOutput?.message ??
+          "Call the open_workspace tool to hydrate this widget.";
+
+        headlineEl.textContent = headline;
+        messageEl.textContent = message;
+
+        const theme = window.openai?.theme ?? "bridge-only";
+        metaEl.textContent =
+          "Runtime: " +
+          (window.openai ? "MCP Apps bridge + optional window.openai" : "MCP Apps bridge only") +
+          " | Theme: " +
+          theme;
+      };
+
+      const rpcNotify = (method, params) => {
+        window.parent.postMessage({ jsonrpc: "2.0", method, params }, "*");
+      };
+
+      const rpcRequest = (method, params) =>
+        new Promise((resolve, reject) => {
+          const id = ++rpcId;
+          pendingRequests.set(id, { resolve, reject });
+          window.parent.postMessage({ jsonrpc: "2.0", id, method, params }, "*");
+        });
+
+      window.addEventListener(
+        "message",
+        (event) => {
+          if (event.source !== window.parent) {
+            return;
+          }
+
+          const message = event.data;
+          if (!message || message.jsonrpc !== "2.0") {
+            return;
+          }
+
+          if (typeof message.id === "number") {
+            const pending = pendingRequests.get(message.id);
+            if (!pending) {
+              return;
+            }
+
+            pendingRequests.delete(message.id);
+            if (message.error) {
+              pending.reject(message.error);
+              return;
+            }
+
+            pending.resolve(message.result);
+            return;
+          }
+
+          if (message.method === "ui/notifications/tool-result") {
+            toolOutput = message.params?.structuredContent ?? null;
+            render();
+          }
+        },
+        { passive: true }
+      );
+
+      const initializeBridge = async () => {
+        await rpcRequest("ui/initialize", {
+          appInfo: { name: "youtube-coach-server-widget", version: "0.1.0" },
+          appCapabilities: {},
+          protocolVersion: "2026-01-26",
+        });
+        rpcNotify("ui/notifications/initialized", {});
+      };
+
+      const bridgeReady = initializeBridge();
+
+      toolButtonEl.addEventListener("click", async () => {
+        await bridgeReady;
+
+        const response = await rpcRequest("tools/call", {
+          name: "open_workspace",
+          arguments: {
+            message: "Tool call triggered from the widget.",
+          },
+        });
+
+        toolOutput = response?.structuredContent ?? toolOutput;
+        render();
+      });
+
+      followUpButtonEl.addEventListener("click", async () => {
+        await bridgeReady;
+
+        rpcNotify("ui/message", {
+          role: "user",
+          content: [
+            {
+              type: "text",
+              text: "Explain how the open_workspace widget works.",
+            },
+          ],
+        });
+      });
+
+      render();
+    </script>
+  </body>
+</html>

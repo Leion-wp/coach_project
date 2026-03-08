@@ -1,0 +1,33 @@
+:root {
+ color: #1b2330;
+ font-family: 'Trebuchet MS', 'Segoe UI', sans-serif;
+ background: linear-gradient(180deg, #f7f1e7 0%, #e6eef6 100%);
+ line-height: 1.5;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; }
+button, input, textarea { font: inherit; }
+button { border: 0; border-radius: 999px; padding: 0.7rem 1rem; background: #1f4f82; color: white; cursor: pointer; }
+input, textarea { width: 100%; border: 1px solid rgba(27, 35, 48, 0.14); border-radius: 16px; padding: 0.85rem 1rem; background: rgba(255, 255, 255, 0.84); }
+textarea { resize: vertical; }
+.app-shell { max-width: 1400px; margin: 0 auto; padding: 2rem 1rem 3rem; }
+.hero { padding: 1.5rem; border-radius: 28px; background: radial-gradient(circle at top right, rgba(245, 162, 97, 0.35), transparent 40%), rgba(255, 255, 255, 0.84); border: 1px solid rgba(27, 35, 48, 0.08); box-shadow: 0 22px 60px rgba(27, 35, 48, 0.12); }
+.eyebrow { margin: 0 0 0.4rem; text-transform: uppercase; letter-spacing: 0.18em; font-size: 0.72rem; color: #8a5935; }
+h1 { margin: 0 0 0.75rem; font-size: clamp(2rem, 4vw, 3.5rem); line-height: 0.95; }
+h2 { margin: 0 0 1rem; font-size: 1.1rem; }
+.hero-copy { max-width: 60ch; margin: 0; color: #435062; }
+.badge-row, .toolbar, .idea-actions { display: flex; gap: 0.75rem; flex-wrap: wrap; }
+.badge-row { margin-top: 1rem; }
+.badge { padding: 0.4rem 0.7rem; border-radius: 999px; background: rgba(27, 35, 48, 0.08); color: #435062; font-size: 0.85rem; }
+.toolbar { margin: 1.25rem 0 1.5rem; }
+.workspace-grid { display: grid; gap: 1rem; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.column { display: grid; gap: 1rem; }
+.panel { padding: 1.2rem; border-radius: 22px; background: rgba(255, 255, 255, 0.86); border: 1px solid rgba(27, 35, 48, 0.08); box-shadow: 0 12px 30px rgba(27, 35, 48, 0.08); }
+.stack { display: grid; gap: 0.85rem; }
+.muted { color: #66788c; }
+.idea-card { padding: 1rem; border-radius: 18px; background: rgba(243, 247, 251, 0.9); border: 1px solid rgba(27, 35, 48, 0.08); }
+.idea-head { display: flex; justify-content: space-between; gap: 1rem; align-items: baseline; }
+.score { color: #8a5935; font-weight: 700; }
+.export-box { margin: 0; padding: 1rem; overflow: auto; border-radius: 18px; background: #132032; color: #edf4fb; font-size: 0.86rem; }
+@media (max-width: 960px) { .workspace-grid { grid-template-columns: 1fr; } .hero { padding: 1.1rem; } }
