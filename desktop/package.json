@@ -1,0 +1,35 @@
+{
+ "name": "@youtube-coach/desktop",
+ "version": "0.1.0",
+ "private": true,
+ "type": "module",
+ "main": "dist/main/index.js",
+ "scripts": {
+  "build": "npm run build:main && npm run build:renderer",
+  "build:main": "tsc -p tsconfig.main.json && tsc -p tsconfig.preload.json",
+  "build:renderer": "vite build",
+  "check": "tsc -p tsconfig.main.json --noEmit && tsc -p tsconfig.preload.json --noEmit && tsc -p tsconfig.renderer.json --noEmit",
+  "dev": "concurrently -k -n MAIN,PRELOAD,RENDERER,ELECTRON -c blue,magenta,green,yellow \"npm:dev:main\" \"npm:dev:preload\" \"npm:dev:renderer\" \"npm:dev:electron\"",
+  "dev:main": "tsc -p tsconfig.main.json --watch --preserveWatchOutput",
+  "dev:preload": "tsc -p tsconfig.preload.json --watch --preserveWatchOutput",
+  "dev:renderer": "vite --host 127.0.0.1 --port 5175",
+  "dev:electron": "wait-on dist/main/index.js dist/preload/index.js tcp:5175 && nodemon --watch dist/main --watch dist/preload --watch ../shared/dist --exec electron dist/main/index.js"
+ },
+ "dependencies": {
+  "@youtube-coach/shared": "*",
+  "react": "^19.2.0",
+  "react-dom": "^19.2.0"
+ },
+ "devDependencies": {
+  "@types/node": "^24.10.1",
+  "@types/react": "^19.2.7",
+  "@types/react-dom": "^19.2.3",
+  "@vitejs/plugin-react": "^5.1.1",
+  "concurrently": "^9.2.1",
+  "electron": "^40.8.0",
+  "nodemon": "^3.1.10",
+  "typescript": "^5.9.3",
+  "vite": "^7.3.1",
+  "wait-on": "^8.0.5"
+ }
+}

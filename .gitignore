@@ -9,5 +9,10 @@ npm-debug.log*
 web/.vite/
 web/node_modules/
 server/node_modules/
-package-lock.json
+shared/node_modules/
+shared/dist/
+desktop/node_modules/
+desktop/dist/
+desktop/.vite/
 data/
+*.db
