@@ -118,6 +118,31 @@ h2 {
   background: rgba(255, 255, 255, 0.06);
 }
 
+.badge-save {
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.badge-dirty {
+  background: rgba(255, 179, 102, 0.14);
+  color: #ffd4a8;
+}
+
+.badge-saving {
+  background: rgba(115, 194, 255, 0.16);
+  color: #bfe4ff;
+}
+
+.badge-saved,
+.badge-idle {
+  background: rgba(77, 208, 144, 0.16);
+  color: #bdf4d2;
+}
+
+.badge-error {
+  background: rgba(255, 107, 107, 0.18);
+  color: #ffc0c0;
+}
+
 .toolbar {
   margin: 1rem 0 1.25rem;
 }

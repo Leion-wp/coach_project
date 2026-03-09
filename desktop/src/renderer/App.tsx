@@ -1,4 +1,4 @@
-import { createElement, useEffect, useState } from 'react';
+import { createElement, useEffect, useRef, useState } from 'react';
 
 import type { DevStatus, LayoutState, ProjectListItem, ProjectRecord, VideoPack, WorkspaceSnapshot } from '@youtube-coach/shared';
 
@@ -12,6 +12,21 @@ function joinLines(values?: string[]) {
  return (values ?? []).join('\n');
 }
 
+function getDraftSignature(project: ProjectRecord) {
+ return JSON.stringify({
+  projectId: project.projectId,
+  name: project.name,
+  status: project.status,
+  brief: project.brief,
+  profile: project.profile,
+  research: project.research,
+  ideas: project.ideas,
+  selectedIdeaId: project.selectedIdeaId,
+  pack: project.pack,
+  createdAt: project.createdAt,
+ });
+}
+
 function App() {
  const [project, setProject] = useState<ProjectRecord | null>(null);
  const [projects, setProjects] = useState<ProjectListItem[]>([]);
@@ -19,6 +34,11 @@ function App() {
  const [exportJson, setExportJson] = useState('');
  const [devStatus, setDevStatus] = useState<DevStatus | null>(null);
  const [layout, setLayout] = useState<LayoutState>({ chatPaneWidth: 620, minChatPaneWidth: 420, splitterWidth: 12 });
+ const [saveState, setSaveState] = useState<'idle' | 'dirty' | 'saving' | 'saved' | 'error'>('idle');
+ const [lastSavedAt, setLastSavedAt] = useState('');
+ const syncedSignatureRef = useRef('');
+ const autosaveTimerRef = useRef<number | undefined>(undefined);
+ const isHydratingRef = useRef(true);
 
  function refreshProjects() {
   void window.coachDesktop.listProjects().then(setProjects);
@@ -28,6 +48,9 @@ function App() {
   setProject(snapshot.project);
   setStatus(String(snapshot.status));
   setExportJson(snapshot.exportJson ?? '');
+  syncedSignatureRef.current = getDraftSignature(snapshot.project);
+  setSaveState('saved');
+  setLastSavedAt(new Date().toLocaleTimeString());
   refreshProjects();
  }
 
@@ -45,6 +68,7 @@ function App() {
    setProjects(listedProjects);
    setDevStatus(nextDevStatus);
    setLayout(nextLayout);
+   isHydratingRef.current = false;
   });
 
   const unsubscribeWorkspace = window.coachDesktop.onWorkspaceChanged((snapshot) => {
@@ -56,10 +80,48 @@ function App() {
 
   return () => {
    disposed = true;
+   if (autosaveTimerRef.current) {
+    window.clearTimeout(autosaveTimerRef.current);
+   }
    unsubscribeWorkspace();
    unsubscribeLayout();
   };
  }, []);
+
+ useEffect(() => {
+  if (!project || isHydratingRef.current) {
+   return;
+  }
+
+  const currentSignature = getDraftSignature(project);
+  if (currentSignature === syncedSignatureRef.current) {
+   return;
+  }
+
+  setSaveState('dirty');
+  if (autosaveTimerRef.current) {
+   window.clearTimeout(autosaveTimerRef.current);
+  }
+
+  autosaveTimerRef.current = window.setTimeout(() => {
+   autosaveTimerRef.current = undefined;
+   setSaveState('saving');
+   void window.coachDesktop
+    .saveDraft(project)
+    .then((snapshot) => {
+     applySnapshot(snapshot);
+    })
+    .catch(() => {
+     setSaveState('error');
+    });
+  }, 1200);
+
+  return () => {
+   if (autosaveTimerRef.current) {
+    window.clearTimeout(autosaveTimerRef.current);
+   }
+  };
+ }, [project]);
 
  async function runAction(action: string, args: Record<string, unknown>) {
   const snapshot = await window.coachDesktop.runAction({ action: action as any, args });
@@ -146,16 +208,29 @@ function App() {
      h('span', { className: 'badge' }, `Status: ${status}`),
      h('span', { className: 'badge' }, `Project: ${project.projectId}`),
      h('span', { className: 'badge' }, `SQLite: ${devStatus.databasePath}`),
+     h('span', { className: `badge badge-save badge-${saveState}` }, `Draft: ${saveState}${lastSavedAt ? ` · ${lastSavedAt}` : ''}`),
     ),
    ),
    h(
     'div',
     { className: 'toolbar' },
+    h(
+     'button',
+     {
+      onClick: () =>
+       runAction('open_workspace', {
+        projectName: 'New YouTube Coach Project',
+        brief: 'Build a stronger YouTube concept from strategy to script.',
+        profile: project.profile,
+       }),
+     },
+     'New Project',
+    ),
     h('button', { onClick: () => runAction('open_workspace', { projectId: project.projectId, projectName: project.name, brief: project.brief, profile: project.profile }) }, 'Sync'),
     h('button', { onClick: () => runAction('analyze_youtube_landscape', { projectId: project.projectId }) }, 'Analyze'),
     h('button', { onClick: () => runAction('generate_video_ideas', { projectId: project.projectId, count: 3 }) }, 'Generate Ideas'),
     h('button', { onClick: () => runAction('build_video_pack', { projectId: project.projectId, ideaId: project.selectedIdeaId }) }, 'Build Pack'),
-    h('button', { onClick: () => window.coachDesktop.saveDraft(project).then(applySnapshot) }, 'Save Draft'),
+    h('button', { onClick: () => window.coachDesktop.saveDraft(project).then(applySnapshot) }, 'Save Now'),
     h('button', { onClick: () => runAction('export_project_json', { projectId: project.projectId }) }, 'Export'),
    ),
    h(
